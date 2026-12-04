@@ -9,7 +9,7 @@ tags: [api, categories, reference]
 
 # API Categories
 
-Over 1000 C and FrameXML functions organized by domain. Full signatures in Ch 27; this page lists every category from Ch 28.
+Over 1000 C and FrameXML functions organized by domain. Full signatures in Ch 27; this page lists every category from Ch 28. Example names were checked against the 3.3.5a (build 12340) client decompilation; names that only exist in later expansions were replaced with their 3.3.5a equivalents.
 
 ## Categories (Alphabetical)
 
@@ -22,7 +22,7 @@ Over 1000 C and FrameXML functions organized by domain. Full signatures in Ch 27
 | Arena | `GetArenaTeam`, `ArenaTeamRoster`, `ArenaTeamInviteByName` |
 | Auction | `QueryAuctionItems`, `GetAuctionItemInfo`, `PlaceAuctionBid` |
 | Bank | `GetNumBankSlots`, `PurchaseSlot`, `BankButtonIDToInvSlotID` |
-| Barbershop | `GetBarberShopStyleInfo`, `SetBarberShopAlternateFormFrame` |
+| Barbershop | `GetBarberShopStyleInfo`, `SetNextBarberShopStyle`, `ApplyBarberShopStyle` |
 | Battlefield | `GetBattlefieldScore`, `JoinBattlefield`, `LeaveBattlefield` |
 | Blizzard Internal | *(restricted — not for addon use)* |
 | Buff | `UnitBuff`, `UnitDebuff`, `CancelUnitBuff` |
@@ -34,11 +34,11 @@ Over 1000 C and FrameXML functions organized by domain. Full signatures in Ch 27
 | Class Resource | `GetComboPoints`, `GetRuneCooldown`, `GetRuneType` |
 | Client Control/Info | `GetBuildInfo`, `GetLocale`, `GetFramerate`, `GetScreenWidth` |
 | Combat | `UnitAttackSpeed`, `UnitDamage`, `UnitRangedDamage` |
-| CombatLog | `CombatLogGetCurrentEventInfo`, `CombatLogResetFilter` |
+| CombatLog | `CombatLogGetCurrentEntry`, `CombatLogAddFilter`, `CombatLogResetFilter`, `CombatLog_Object_IsA` (`CombatLogGetCurrentEventInfo` is 8.0+; in 3.3.5a the payload arrives as event arguments) |
 | Companion | `GetCompanionInfo`, `CallCompanion`, `SummonRandomCritter` |
-| Complaint | `ComplainChat`, `GetComplaintStatus` |
+| Complaint | `ComplainChat`, `CanComplainChat`, `ComplainInboxItem` |
 | Container | `GetContainerItemInfo`, `GetContainerNumSlots`, `UseContainerItem` |
-| Currency | `GetCurrencyInfo`, `GetCurrencyListSize` |
+| Currency | `GetCurrencyListInfo`, `GetCurrencyListSize`, `GetBackpackCurrencyInfo` (`GetCurrencyInfo` is 4.0+) |
 | Cursor | `GetCursorInfo`, `ClearCursor`, `PickupItem`, `PickupSpell` |
 | Debugging/Profiling | `debugstack`, `debugprofilestart/stop`, `GetFunctionCPUUsage` |
 | Duel | `AcceptDuel`, `CancelDuel`, `StartDuel` |
@@ -51,7 +51,7 @@ Over 1000 C and FrameXML functions organized by domain. Full signatures in Ch 27
 | Guild | `GuildRoster`, `GetGuildRosterInfo`, `GuildInvite`, `IsInGuild` |
 | Hyperlink | `GetItemInfo`, `GetSpellLink`, `GetAchievementLink` |
 | In-game Movie | `MovieFrame_PlayMovie` |
-| Inspect | `InspectUnit`, `NotifyInspect`, `GetInspectSpecialization` |
+| Inspect | `NotifyInspect`, `CanInspect`, `ClearInspectPlayer`, `InspectUnit` (FrameXML) |
 | Instance | `GetInstanceInfo`, `GetInstanceDifficulty`, `ResetInstances` |
 | Inventory | `GetInventoryItemLink`, `EquipItemByName`, `GetInventorySlotInfo` |
 | Item Text | `ItemTextGetItem`, `ItemTextGetPage` |
@@ -73,9 +73,9 @@ Over 1000 C and FrameXML functions organized by domain. Full signatures in Ch 27
 | Money | `GetMoney`, `MoneyFrame_Update`, `GetCoinTextureString` |
 | Movement | `MoveForwardStart/Stop`, `StrafeLeftStart/Stop`, `ToggleAutoRun` |
 | NPC Gossip Dialog | `GetGossipOptions`, `SelectGossipOption`, `CloseGossip` |
-| Objectives Tracking | `AddQuestWatch`, `RemoveQuestWatch`, `GetQuestWatchInfo` |
+| Objectives Tracking | `AddQuestWatch`, `RemoveQuestWatch`, `GetNumQuestWatches`, `GetQuestIndexForWatch` |
 | Party | `InviteUnit`, `UninviteUnit`, `LeaveParty`, `ConvertToRaid` |
-| Pet Stable | `GetStablePetInfo`, `SetPetSlot` |
+| Pet Stable | `GetStablePetInfo`, `StablePet`, `UnstablePet`, `ClickStablePet` |
 | Pet | `PetAttack`, `PetFollow`, `PetPassiveMode`, `HasPetUI` |
 | Petition | `GetPetitionInfo`, `SignPetition`, `OfferPetition` |
 | Player Information | `GetPlayerInfoByGUID`, `UnitName`, `UnitClass`, `UnitLevel` |
@@ -87,17 +87,17 @@ Over 1000 C and FrameXML functions organized by domain. Full signatures in Ch 27
 | Skill | `GetNumSkillLines`, `GetSkillLineInfo` |
 | Social | `GetNumFriends`, `AddFriend`, `GetFriendInfo`, `SetWhoToUI` |
 | Socketing | `GetExistingSocketInfo`, `GetNewSocketInfo`, `SocketInventoryItem` |
-| Sound | `PlaySound`, `PlaySoundFile`, `StopSound`, `GetMusicPlaying` |
+| Sound | `PlaySound`, `PlaySoundFile`, `PlayMusic`, `StopMusic` (no `StopSound` in 3.3.5a: a started sound cannot be stopped) |
 | Spell | `GetSpellInfo`, `CastSpellByName`, `GetSpellCooldown`, `IsSpellInRange` |
 | Stance/Shapeshift | `GetShapeshiftForm`, `GetNumShapeshiftForms`, `CastShapeshiftForm` |
-| Stat Information | `GetMastery`, `GetCritChance`, `GetDodgeChance`, `GetBlockChance` |
+| Stat Information | `GetCritChance`, `GetSpellCritChance`, `GetRangedCritChance`, `GetDodgeChance`, `GetBlockChance` |
 | Summoning | `ConfirmSummon`, `CancelSummon`, `GetSummonConfirmTimeLeft` |
 | Talent | `GetTalentInfo`, `GetNumTalentTabs`, `GetTalentTabInfo`, `LearnTalent` |
 | Targeting | `TargetUnit`, `ClearTarget`, `AssistUnit`, `TargetNearestEnemy` |
 | Taxi/Flight | `TaxiNodeName`, `TakeTaxiNode`, `GetNumRoutes` |
 | Threat | `UnitThreatSituation`, `UnitDetailedThreatSituation` |
 | Tracking | `GetNumTrackingTypes`, `GetTrackingInfo`, `SetTracking` |
-| Trade | `AcceptTrade`, `CloseTrade`, `SetTradeItem`, `GetTradePlayerItemInfo` |
+| Trade | `AcceptTrade`, `CloseTrade`, `ClickTradeButton`, `GetTradePlayerItemInfo` |
 | Trade Skill | `GetTradeSkillInfo`, `DoTradeSkill`, `GetTradeSkillNumReagents` |
 | Trainer | `GetTrainerServiceInfo`, `BuyTrainerService`, `GetNumTrainerServices` |
 | Tutorial | `TriggerTutorial`, `ClearTutorials` |

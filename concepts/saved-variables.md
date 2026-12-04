@@ -35,8 +35,9 @@ MyAddon.lua
 Rules:
 
 - Only **global** variable names are valid. Locals in a file are never saved.
-- Changes to `## SavedVariables*` directives take effect only on a **full client restart** — not `/reload`, not re-entering world. `/reload` re-parses addon files but does not re-read the addon metadata.
-- The variable does not need to exist at save time; missing globals are stored as `nil` (i.e. the file simply omits them).
+- Changes to `## SavedVariables*` directives take effect only after you **log in to the account again** (log out to the login screen, or restart). Not `/reload`, not re-entering world: `/reload` re-runs addon files but does not re-read the addon metadata.
+- Names may contain only letters, digits and `_`. A declared name with other characters is silently not saved.
+- The variable does not need to exist at save time; a missing global is written out as `Name = nil`.
 
 ### On-Disk Layout
 
@@ -45,13 +46,25 @@ Rules:
 <WoW>\WTF\Account\<AccountName>\<Realm>\<Character>\SavedVariables\<AddonName>.lua
 ```
 
-The file is a valid Lua chunk; the client writes `VariableName = <literal>` for each declared name. Comments at the top record timestamp and WoW build.
+The file is a valid Lua chunk; the client writes `VariableName = <literal>` for each declared name, with no header comment. Before writing, the previous file is renamed to `<AddonName>.lua.bak`. If an addon that was loaded no longer declares any SavedVariables of that scope, its file is **deleted**. Addons that were not loaded this session (disabled, or LoD and never loaded) keep their files untouched.
 
 ### What Can Be Serialized
 
-The raw MCP chapters explicitly state that a SavedVariable can be a `string`, `number`, `Boolean`, or `table`.
+A SavedVariable can be a `string`, `number`, `boolean`, `nil` or `table`. The serializer (`PrintVariable` in the client) handles everything else as follows:
 
-The source material does not document the serializer's edge-case behavior in more detail, so this wiki avoids making stronger claims here. In practice, treat SavedVariables as **plain Lua data** intended for persistent settings/state rather than depending on undocumented behavior for runtime objects or unusually complex table shapes.
+| Value | Written as |
+|-------|------------|
+| number | `%.16g`: 16 significant digits, so some doubles lose their last bit |
+| `NaN` / `inf` | `nil --[[ nan ]]` / `nil --[[ inf ]]` |
+| string | quoted, with `\n`, `\r`, `"`, `\\` and NUL escaped; binary-safe |
+| function | `nil --[[ skipped function name ]]` |
+| userdata, thread | `nil --[[ skipped userdata ]]` |
+| a table already being written (a cycle) | `nil --[[ skipped recursive table ]]` |
+| the same table reached twice without a cycle | written **twice**; loads as two separate tables |
+| table keys that are tables, functions or userdata | entry skipped (`--[[ skipped entry with table key ]]`) |
+| `NaN` / `inf` keys | entry skipped |
+
+Array parts (`1..#t`) are written first in order, then the remaining keys. A **frame** is a table with a userdata at key `[0]`, so storing one writes all of its Lua fields plus `[0] = nil`. It comes back as a plain table, not a frame.
 
 ### Lifecycle & Timing (3.3.5a)
 
@@ -69,13 +82,13 @@ The source material does not document the serializer's edge-case behavior in mor
 6. `SPELLS_CHANGED` fires (spellbook usable).
 7. `PLAYER_LOGIN` fires (most player APIs usable).
 8. `PLAYER_ENTERING_WORLD` fires.
-9. Eventually, `VARIABLES_LOADED` fires — by this point **all** SavedVariables are loaded for every addon.
+9. Eventually, `VARIABLES_LOADED` fires once the server-stored account data (CVars, key bindings, macros) has arrived. It is unrelated to addon SavedVariables, which were all loaded in step 4.
 
 Critical consequences:
 
 - During **top-level** execution of your Lua files, `MyAddonDB` is still `nil`. Never touch your SavedVariables at file scope.
 - Initialize in an `ADDON_LOADED` handler filtered by your addon name, *or* at `PLAYER_LOGIN`.
-- If your addon depends on another addon's SavedVariables, observe its `ADDON_LOADED` or wait for `VARIABLES_LOADED`.
+- If your addon depends on another addon's SavedVariables, declare it in `## Dependencies` / `## OptionalDeps` (it then loads first), or observe its `ADDON_LOADED`. Waiting for `VARIABLES_LOADED` doesn't help.
 
 See [addon-loading-lifecycle](addon-loading-lifecycle.md) for the full timeline.
 
@@ -87,6 +100,8 @@ The client persists SavedVariables at:
 - Character logout back to character select
 - Full client exit
 - **Never** mid-session. Crashes discard the session's changes.
+
+The client saves only addons that were loaded during the session (`UnloadAddOns` in the client).
 
 Addons wanting durability against crashes must minimize time between observable user action and a `/reload`, or accept the loss.
 
@@ -191,11 +206,12 @@ The `or {}` idiom handles first-ever launch where the variable has not yet been 
 ## Common Bugs
 
 - **Mutating SavedVariables at file scope** — variable is `nil` at that point; `MyAddonDB.x = 1` errors.
-- **Storing frames** — silently dropped on save; tests pass in-session, break on reload.
+- **Storing frames** — saved as a plain table of the frame's Lua fields (the userdata is dropped), so after reload it is no longer a frame and method calls error.
+- **Storing self-referencing tables** — the cyclic reference is written as `nil`.
 - **Storing cross-references inside one table** — serializer cannot express shared references; loads as two separate tables.
 - **Forgetting to restart the client after changing `## SavedVariables*`** — `/reload` is not enough.
 - **Replacing instead of merging defaults** — resets user settings on every login.
-- **Assuming `VARIABLES_LOADED` fires before the first `ADDON_LOADED`** — it fires later; trust `ADDON_LOADED` with your name.
+- **Using `VARIABLES_LOADED` as a "SavedVariables are ready" signal** — it tracks server account data, not SavedVariables; trust `ADDON_LOADED` with your name.
 - **Using `SavedVariablesPerCharacter` then expecting shared account data** — each realm+character has its own file.
 
 ## Related Concepts

@@ -43,13 +43,17 @@ A frame is **protected** when its XML template carries `protected="true"`, or wh
 Protected frames can take restricted actions. In exchange, **during combat** the following methods are blocked when called by tainted code on protected frames:
 
 ```
-Show, Hide, SetPoint, SetAllPoints, ClearAllPoints, SetParent,
-SetFrameStrata, SetFrameLevel, SetToplevel, Raise, Lower,
-SetAlpha (indirectly via snippet), SetScale, SetWidth, SetHeight,
-SetHitRectInsets, Enable, Disable, EnableMouse, EnableKeyboard,
-EnableMouseWheel, SetHorizontalScroll, SetVerticalScroll,
-SetAttribute, AllowAttributeChanges
+All regions: SetPoint, SetAllPoints, ClearAllPoints, SetParent,
+             SetWidth, SetHeight, SetSize
+Frame:       Show, Hide, Raise, Lower, SetFrameStrata, SetFrameLevel,
+             SetToplevel, SetScale, SetID, SetHitRectInsets,
+             EnableMouse, EnableKeyboard, EnableMouseWheel, EnableJoystick,
+             SetAttribute (unless attribute changes are allowed)
+Button:      Enable, Disable
+ScrollFrame: SetScrollChild, SetHorizontalScroll, SetVerticalScroll
 ```
+
+This is the complete list of methods the 3.3.5a client checks (`ProtectedFunctionsAllowed` in the decompiled `*_Scripts.cpp` files). A blocked call **returns silently** and fires `ADDON_ACTION_BLOCKED`; it does not raise a Lua error. `SetAlpha`, `SetBackdrop`, textures and font strings are **not** protected and can be changed in combat.
 
 Outside combat, all of these work normally. The combat window is delimited by the `PLAYER_REGEN_DISABLED` (entering combat) and `PLAYER_REGEN_ENABLED` (leaving combat) [events](events-system.md). `InCombatLockdown()` returns the current status and is the authoritative check.
 
@@ -152,7 +156,7 @@ Snippets are authored with Lua **long brackets** `[[ ... ]]` so embedded quotes 
 
 #### The restricted environment
 
-Snippets compile into functions whose `_ENV` is a private per-frame table shared across all snippets belonging to the same "owner" frame. This environment:
+Snippets compile into functions whose environment (set with `setfenv`; 3.3.5a is Lua 5.1, which has no `_ENV`) is a private per-frame table shared across all snippets belonging to the same "owner" frame. This environment:
 
 - Has no reference to most game API. **Allowed** library functions: `type`, `select`, `tonumber`, `tostring`, `print`, `pairs`, `ipairs`, `next`, `unpack`; `string`, `math`, and a sandboxed `table` module.
 - `table.new(...)` is the only way to create tables — the bare `{}` constructor **is rejected at compile time**. Non-integer keys must be added post-creation.
@@ -223,7 +227,7 @@ Runs a snippet in `frame`'s secure environment **immediately**, with `self = fra
 
 Log file: `World of Warcraft\Logs\taint.log`. Written on `/reload` or client exit, periodically truncated during play. Each block entry contains the offending addon name, the blocked API, and a stack trace.
 
-Programmatic check: `issecurevariable("name")` returns `true` if the named global is currently considered secure. `issecurevariable(table, "key")` works on table fields.
+Programmatic check: `issecurevariable([table,] "name")` returns `isSecure, taintedBy`: `1, nil` when secure, `nil, "AddonName"` when tainted. The second return names who tainted it, which is the fastest way to find a culprit.
 
 ### Common Error Messages
 

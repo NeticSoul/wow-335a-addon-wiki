@@ -81,7 +81,7 @@ tags: [events, catalog, reference]
 | `CHAT_MSG_GUILD` | Guild message |
 | `CHAT_MSG_WHISPER` | Whisper received |
 | `CHAT_MSG_CHANNEL` | Custom channel message |
-| `CHAT_MSG_ADDON` | Addon comm message |
+| `CHAT_MSG_ADDON` | Addon comm message: `prefix, message, channel, sender` (see [Addon Communication](../concepts/addon-communication.md)) |
 | `CHAT_MSG_SYSTEM` | System message |
 
 ### Group & Raid

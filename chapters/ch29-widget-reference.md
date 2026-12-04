@@ -14,57 +14,57 @@ tags: [widgets, reference, methods, hierarchy, scripts]
 
 ## Overview
 
-Reference for all 25+ widget types in WoW, including their methods and supported script handlers. Organized by the widget type hierarchy.
+Reference for the widget types in WoW 3.3.5a, including their methods and supported script handlers. Organized by the widget type hierarchy.
 
 ## Widget Type Hierarchy
 
+Type names as the 3.3.5a client reports them through `GetObjectType()` / `IsObjectType()` (checked against the client decompilation). The book-era names `UIObject`, `ParentedObject`, `ScriptObject` and `LayeredRegion` are not type names in 3.3.5a. Full tree: [widget-hierarchy](../reference/widget-hierarchy.md).
+
 ```
-UIObject
-├── ParentedObject
-│   ├── Region
-│   │   ├── LayeredRegion
-│   │   │   ├── FontString
-│   │   │   └── Texture
-│   │   └── Frame
-│   │       ├── Button
-│   │       │   └── CheckButton
-│   │       ├── ColorSelect
-│   │       ├── Cooldown
-│   │       ├── EditBox
-│   │       ├── GameTooltip
-│   │       ├── MessageFrame
-│   │       ├── Minimap
-│   │       ├── Model
-│   │       │   ├── DressUpModel
-│   │       │   ├── PlayerModel
-│   │       │   └── TabardModel
-│   │       ├── ScrollFrame
-│   │       ├── ScrollingMessageFrame
-│   │       ├── SimpleHTML
-│   │       ├── Slider
-│   │       └── StatusBar
-│   └── ScriptObject (mixin)
-└── Font (abstract)
-    └── AnimationGroup
-        └── Animation
-            ├── Alpha
-            ├── Scale
-            ├── Translation
-            ├── Rotation
-            └── Path
+Object
+├── Region
+│   ├── FontString
+│   ├── Texture
+│   └── Frame
+│       ├── Button
+│       │   └── CheckButton
+│       ├── ColorSelect
+│       ├── Cooldown
+│       ├── EditBox
+│       ├── GameTooltip
+│       ├── MessageFrame
+│       ├── Minimap
+│       ├── Model
+│       │   └── PlayerModel
+│       │       ├── DressUpModel
+│       │       └── TabardModel
+│       ├── MovieFrame
+│       ├── QuestPOIFrame
+│       ├── ScrollFrame
+│       ├── ScrollingMessageFrame
+│       ├── SimpleHTML
+│       ├── Slider
+│       └── StatusBar
+├── AnimationGroup
+├── Animation
+│   ├── Alpha
+│   ├── Path
+│   ├── Rotation
+│   ├── Scale
+│   └── Translation
+├── ControlPoint
+└── Font
 ```
 
 ## Abstract Types
 
-### UIObject Methods
-- `GetName()`, `GetObjectType()`, `IsObjectType("type")`
+### Object Methods
+- `GetName()`, `GetObjectType()`, `IsObjectType("type")`, `GetParent()`
 
-### ParentedObject Methods
-- `GetParent()`
-
-### ScriptObject Methods
+### Script Methods (Frame, AnimationGroup, Animation only)
 - `GetScript("handler")`, `SetScript("handler", func)`, `HookScript("handler", func)`
 - `HasScript("handler")`
+- Textures and FontStrings have no script handlers.
 
 ### Region Methods
 - `SetPoint()`, `GetPoint()`, `ClearAllPoints()`

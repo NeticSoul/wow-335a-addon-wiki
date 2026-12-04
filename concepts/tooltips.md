@@ -122,7 +122,7 @@ The primary way to populate `GameTooltip` is via `Set*` methods that load the st
 | `SetUnitBuff(unit, idx)` / `SetUnitDebuff(unit, idx)` | Buff/debuff. |
 | `SetHyperlink("item:12345:...")` | Generic hyperlink: spell, item, quest, enchant, achievement. |
 | `SetHyperlinkCompareItem(link, compareIdx [, shift])` | Compare-to-equipped. |
-| `SetSocketGem(idx)` / `SetSocketItem()` / `SetExistingSocketGem(idx)` | Socketing UI. |
+| `SetSocketGem(idx)` / `SetSocketedItem()` / `SetExistingSocketGem(idx[, toDestroy])` | Socketing UI. |
 | `SetPetAction(idx)` | Pet bar button. |
 | `SetShapeshift(idx)` | Shapeshift button. |
 | `SetTotem(slot)` | Active totem. |
@@ -145,7 +145,8 @@ Tooltip contents from server-authoritative data (items, spells) are **asynchrono
 | `OnTooltipSetAchievement` | Achievement tooltip filled. |
 | `OnTooltipSetQuest` | Quest tooltip filled. |
 | `OnTooltipCleared` | Content cleared (owner change, new hover, etc.). |
-| `OnTooltipSetFramestack`, `OnTooltipSetDefaultAnchor` | Specialty. |
+| `OnTooltipSetDefaultAnchor` | Fired by the client when `GameTooltip` needs its default position (e.g. mousing over a unit or object in the 3D world). Hook it to move the default tooltip anchor. |
+| `OnTooltipAddMoney` | `self, cost, maxCost`: the tooltip wants to show a money line (vendor sell price, repair cost). |
 
 In shared UI code, prefer **hooking** these via `HookScript` rather than `SetScript` — other addons may rely on existing handlers:
 

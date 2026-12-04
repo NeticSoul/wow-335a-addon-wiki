@@ -11,7 +11,7 @@ tags: [events, OnEvent, registration, game-state, dispatch, eventtrace]
 
 ## Summary
 
-The event system is the **push-based notification channel** from the game client to addons. Instead of polling, addons register a frame for named events; when game state changes, the client fires the event and invokes each registered frame's `OnEvent` script. WotLK 3.3.5a exposes ~400 events, documented in [Ch 30](../chapters/ch30-events-reference.md) and enumerated in the [events catalog](../reference/events-catalog.md).
+The event system is the **push-based notification channel** from the game client to addons. Instead of polling, addons register a frame for named events; when game state changes, the client fires the event and invokes each registered frame's `OnEvent` script. WotLK 3.3.5a defines about 600 events (606 entries in the client's event table, including login-screen events), documented in [Ch 30](../chapters/ch30-events-reference.md) and enumerated in the [events catalog](../reference/events-catalog.md).
 
 Events are one of the two primary addon input channels. The other is the [widget script](../chapters/ch12-interacting-with-widgets.md) system (mouse, keyboard, focus). Both deliver data through the same `OnEvent` / `OnXxx` handler mechanism on frames.
 
@@ -24,8 +24,9 @@ Registration is per-frame, per-event. A single frame can be registered for many 
 ```lua
 local f = CreateFrame("Frame", "MyEventFrame", UIParent)
 f:RegisterEvent("UNIT_HEALTH")
-f:RegisterEvent("UNIT_POWER")      -- one call per event
-f:UnregisterEvent("UNIT_POWER")    -- stop receiving this specific event
+f:RegisterEvent("UNIT_MANA")       -- one call per event (3.3.5a has no UNIT_POWER;
+                                   -- use UNIT_MANA/RAGE/ENERGY/FOCUS/RUNIC_POWER)
+f:UnregisterEvent("UNIT_MANA")     -- stop receiving this specific event
 f:UnregisterAllEvents()            -- clear every registration on this frame
 ```
 
@@ -54,7 +55,7 @@ Each frame has at most one `OnEvent` script. A frame registered for many events 
 ```lua
 f:SetScript("OnEvent", function(self, event, arg1)
     if     event == "UNIT_HEALTH" then UpdateHealth(arg1)
-    elseif event == "UNIT_POWER"  then UpdatePower(arg1)
+    elseif event == "UNIT_MANA"   then UpdatePower(arg1)
     end
 end)
 ```
@@ -83,7 +84,7 @@ These events define the **loading timeline** and are the most important ordering
 | Event | When it fires | Typical use |
 |-------|---------------|-------------|
 | `ADDON_LOADED` | After an addon's files are parsed and its SavedVariables loaded | Initialize DB, migrate saved data |
-| `VARIABLES_LOADED` | After **all** SavedVariables for every addon are loaded | Rarely needed; prefer `ADDON_LOADED` with your addon name |
+| `VARIABLES_LOADED` | After the server-stored account data (CVars, key bindings, macros) has loaded. **Not** a SavedVariables signal; timing relative to `PLAYER_LOGIN` varies | Only when you need final CVars/bindings; for your own data use `ADDON_LOADED` with your addon name |
 | `PLAYER_LOGIN` | On login and UI reload, immediately before `PLAYER_ENTERING_WORLD` | Safe to query most player-state APIs |
 | `PLAYER_ENTERING_WORLD` | Initial login **and** every zone/instance transition and reload | Re-sync frame state after reloads |
 | `PLAYER_LEAVING_WORLD` | Before unload / zone transition | Rarely used |
@@ -116,7 +117,7 @@ f:SetScript("OnEvent", function(self, event, unit)
 end)
 ```
 
-For frames tracking a single unit, prefer the unit-filtered variant where available (via secure templates / `RegisterUnitEvent`) to avoid dispatch on every party/raid member.
+3.3.5a has **no** unit-filtered registration (`RegisterUnitEvent` arrived in 5.0), so every frame registered for a `UNIT_*` event is called for every unit. Return early on the unit check.
 
 ### BAG_UPDATE Quirk (Real-World Edge Case)
 
@@ -139,7 +140,7 @@ The window lists each event with its args, timestamp, and frame-delta since the 
 
 - A registered frame whose event never fires adds no per-frame handler work.
 - `OnEvent` dispatch is cheap C -> Lua, but the handler itself can be expensive. Filter early (`if unit ~= "player" then return end`) before doing work.
-- `UNIT_AURA`, `UNIT_HEALTH_FREQUENT`, `COMBAT_LOG_EVENT_UNFILTERED`, and `UPDATE_MOUSEOVER_UNIT` are the highest-frequency events; in raids assume tens to hundreds of firings per second.
+- `UNIT_AURA`, `UNIT_HEALTH`, `COMBAT_LOG_EVENT_UNFILTERED`, and `UPDATE_MOUSEOVER_UNIT` are the highest-frequency events; in raids assume tens to hundreds of firings per second.
 - Prefer `OnEvent` over `OnUpdate` polling whenever the data is event-backed. See [onupdate-throttling](onupdate-throttling.md) for the inverse case.
 
 ### Common Bugs
@@ -211,6 +212,7 @@ See [secure-execution](secure-execution.md) for why this bracket is mandatory.
 
 - [addon-loading-lifecycle](addon-loading-lifecycle.md) - full ordering of `ADDON_LOADED`, SavedVariables, `PLAYER_LOGIN`, `PLAYER_ENTERING_WORLD`
 - [combat-log](combat-log.md) - `COMBAT_LOG_EVENT_UNFILTERED` has a payload model of its own
+- [addon-communication](addon-communication.md) - `CHAT_MSG_ADDON` and `SendAddonMessage` limits
 - [secure-execution](secure-execution.md) - `PLAYER_REGEN_DISABLED/ENABLED` gate combat lockdown
 - [saved-variables](saved-variables.md) - `ADDON_LOADED` is a common init point
 - [onupdate-throttling](onupdate-throttling.md) - alternative input channel for per-frame work

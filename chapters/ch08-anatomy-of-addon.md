@@ -28,9 +28,9 @@ Explains the complete structure of a WoW addon: the TOC file and its directives,
 | `## Dependencies:` | Required addons (loaded first) | `LibStub, Ace3` |
 | `## OptionalDeps:` | Optional addons (loaded first if present) | `SharedMedia` |
 | `## LoadOnDemand:` | Defer loading until requested | `1` or `0` |
-| `## LoadsWith:` | Load when another addon loads | `Blizzard_RaidUI` |
+| `## LoadWith:` | Load this (LoD) addon when the listed addon loads | `Blizzard_RaidUI` |
 | `## DefaultState:` | Enable/disable by default | `enabled` / `disabled` |
-| `## LoadManager:` | External addon manages loading | `AddonLoader` |
+| `## LoadManagers:` | External addon manages loading | `AddonLoader` |
 | `## SavedVariables:` | Global persistent variables | `MyAddonDB` |
 | `## SavedVariablesPerCharacter:` | Per-character persistent variables | `MyAddonCharDB` |
 | `## Author:` | Author name (non-standard but common) | `ArgyleSocks` |

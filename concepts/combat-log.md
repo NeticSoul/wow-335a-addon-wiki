@@ -27,10 +27,10 @@ This structure must be decoded correctly for every event; getting it wrong produ
 
 | Pos | Arg | Type | Meaning |
 |-----|-----|------|---------|
-| 1 | `timestamp` | number | Server-provided, millisecond precision (Unix epoch). Use for coalescing and reconciling across clients. |
+| 1 | `timestamp` | number | Unix epoch **seconds** with a millisecond fraction, computed by the **client**: `time()` at startup plus the client's elapsed milliseconds. Fine for ordering and intervals on one client; two clients' clocks are not synchronized, so do not use it to match events across players. |
 | 2 | `combatEvent` | string | Sub-event name, e.g. `SPELL_DAMAGE`, `UNIT_DIED`, `SWING_MISSED`. |
 | 3 | `sourceGUID` | string | Unique identifier of the source actor. May be `"0x0000000000000000"` (nil GUID) if no source. |
-| 4 | `sourceName` | string | Display name of the source actor. May be `nil` or empty. |
+| 4 | `sourceName` | string | Display name of the source actor. `nil` when unknown or empty. Cross-realm players come as `"Name-Realm"`. |
 | 5 | `sourceFlags` | number | Bitfield describing source actor. See § Unit Flags. |
 | 6 | `destGUID` | string | Destination actor GUID. |
 | 7 | `destName` | string | Destination actor display name. |
@@ -51,14 +51,14 @@ Most sub-event names are `<PREFIX>_<SUFFIX>`. Each prefix contributes its own ar
 | `SPELL` | `spellId, spellName, spellSchool` | Any non-periodic spell action. |
 | `SPELL_PERIODIC` | `spellId, spellName, spellSchool` | DoT/HoT ticks. |
 | `SPELL_BUILDING` | `spellId, spellName, spellSchool` | Spell against a building (Wintergrasp). |
-| `ENVIRONMENTAL` | `environmentType` (string: `"Drowning"`, `"Falling"`, `"Fatigue"`, `"Fire"`, `"Lava"`, `"Slime"`) | Environment damage. |
+| `ENVIRONMENTAL` | `environmentType` (uppercase string: `"DROWNING"`, `"FALLING"`, `"FATIGUE"`, `"FIRE"`, `"LAVA"`, `"SLIME"`) | Environment damage. Only `ENVIRONMENTAL_DAMAGE` exists. |
 
 #### Suffixes (outcome)
 
 | Suffix | Additional args |
 |--------|-----------------|
 | `_DAMAGE`, `_BUILDING_DAMAGE` | `amount, overkill, school, resisted, blocked, absorbed, critical, glancing, crushing` |
-| `_MISSED`, `_PERIODIC_MISSED` | `missType ("ABSORB"/"BLOCK"/"DEFLECT"/"DODGE"/"EVADE"/"IMMUNE"/"MISS"/"PARRY"/"REFLECT"/"RESIST"), amountMissed` |
+| `_MISSED`, `_PERIODIC_MISSED` | `missType` (`"ABSORB"`/`"BLOCK"`/`"DEFLECT"`/`"DODGE"`/`"EVADE"`/`"IMMUNE"`/`"MISS"`/`"PARRY"`/`"REFLECT"`/`"RESIST"`), then `amountMissed` **only** for `RESIST`, `BLOCK` and `ABSORB`. Other miss types have no second argument. |
 | `_HEAL`, `_PERIODIC_HEAL`, `_BUILDING_HEAL` | `amount, overhealing, absorbed, critical` |
 | `_ENERGIZE`, `_PERIODIC_ENERGIZE` | `amount, powerType` |
 | `_LEECH`, `_PERIODIC_LEECH` | `amount, powerType, extraAmount` |
@@ -66,7 +66,8 @@ Most sub-event names are `<PREFIX>_<SUFFIX>`. Each prefix contributes its own ar
 | `_CAST_START`, `_CAST_SUCCESS` | — (SPELL prefix only) |
 | `_CAST_FAILED` | `failedType` (reason string) |
 | `_SUMMON`, `_RESURRECT`, `_CREATE`, `_INSTAKILL` | — |
-| `_INTERRUPT`, `_DISPEL`, `_DISPEL_FAILED`, `_STOLEN` | `extraSpellID, extraSpellName, extraSchool, auraType` |
+| `_INTERRUPT`, `_DISPEL_FAILED` | `extraSpellID, extraSpellName, extraSchool` (no `auraType`) |
+| `_DISPEL`, `_STOLEN` | `extraSpellID, extraSpellName, extraSchool, auraType` |
 | `_EXTRA_ATTACKS` | `amount` |
 | `_DURABILITY_DAMAGE`, `_DURABILITY_DAMAGE_ALL` | — |
 | `_AURA_APPLIED`, `_AURA_REMOVED`, `_AURA_REFRESH`, `_AURA_BROKEN` | `auraType` (`"BUFF"` / `"DEBUFF"`) |
@@ -95,7 +96,10 @@ These break the prefix/suffix pattern:
 - `DAMAGE_SHIELD_MISSED` — `SPELL` + `_MISSED`.
 - `ENCHANT_APPLIED`, `ENCHANT_REMOVED` — args: `spellName, itemID, itemName`.
 - `PARTY_KILL` — no extra args.
-- `UNIT_DIED`, `UNIT_DESTROYED` — no extra args; useful for death tracking.
+- `UNIT_DIED`, `UNIT_DESTROYED`, `UNIT_DISSIPATES` — no extra args; useful for death tracking.
+- `DAMAGE_AURA_BROKEN` — also in the client's table of sub-event names.
+
+The complete 3.3.5a list (50 names, from the client's `s_combatLogEventNames`): `ENVIRONMENTAL_DAMAGE`, `SWING_DAMAGE`, `SWING_MISSED`, `RANGE_DAMAGE`, `RANGE_MISSED`, `SPELL_CAST_START`, `SPELL_CAST_SUCCESS`, `SPELL_CAST_FAILED`, `SPELL_MISSED`, `SPELL_DAMAGE`, `SPELL_HEAL`, `SPELL_ENERGIZE`, `SPELL_DRAIN`, `SPELL_LEECH`, `SPELL_INSTAKILL`, `SPELL_SUMMON`, `SPELL_CREATE`, `SPELL_INTERRUPT`, `SPELL_EXTRA_ATTACKS`, `SPELL_DURABILITY_DAMAGE`, `SPELL_DURABILITY_DAMAGE_ALL`, `SPELL_AURA_APPLIED`, `SPELL_AURA_APPLIED_DOSE`, `SPELL_AURA_REMOVED_DOSE`, `SPELL_AURA_REMOVED`, `SPELL_AURA_REFRESH`, `SPELL_DISPEL`, `SPELL_STOLEN`, `SPELL_AURA_BROKEN`, `SPELL_AURA_BROKEN_SPELL`, `DAMAGE_AURA_BROKEN`, `ENCHANT_APPLIED`, `ENCHANT_REMOVED`, `SPELL_PERIODIC_MISSED`, `SPELL_PERIODIC_DAMAGE`, `SPELL_PERIODIC_HEAL`, `SPELL_PERIODIC_ENERGIZE`, `SPELL_PERIODIC_DRAIN`, `SPELL_PERIODIC_LEECH`, `SPELL_DISPEL_FAILED`, `DAMAGE_SHIELD`, `DAMAGE_SHIELD_MISSED`, `DAMAGE_SPLIT`, `PARTY_KILL`, `UNIT_DIED`, `UNIT_DESTROYED`, `SPELL_RESURRECT`, `SPELL_BUILDING_DAMAGE`, `SPELL_BUILDING_HEAL`, `UNIT_DISSIPATES`. Anything not on this list (for example `RANGE_HEAL` or `SPELL_PERIODIC_CAST_START`) never fires.
 
 ### Spell Schools (bitmask)
 
@@ -161,15 +165,17 @@ GUIDs identify every entity, including those that have no unit ID (mobs out of p
 
 - **Strings**, not numbers — GUID values exceed Lua 5.1 number precision. Example: `"0x0100000002AB26D5"`.
 - Persistent for players (for their lifetime on a given server).
-- Pets and totems receive a **new** GUID each time they are summoned.
-- NPC GUIDs live from spawn to death/despawn; may be **recycled** after server/instance restart.
+- Always formatted as `0x` plus 16 uppercase hex digits. A missing actor is `"0x0000000000000000"` and has flags `0x80000000` (`COMBATLOG_OBJECT_NONE`).
+- Layout (64 bits): `high type (16 bits) | entry (24 bits) | counter (24 bits)`. High types: `0x0000` player, `0xF110` game object, `0xF130` creature, `0xF140` pet, `0xF150` vehicle.
+- Pets and totems receive a **new** GUID each time they are summoned. For hunter/warlock pets the entry field holds the persistent pet number, so only the counter changes.
+- NPC GUIDs are **not stable**. On AzerothCore (and TrinityCore-style servers) a creature gets a fresh counter whenever it is created, including when its map grid reloads or a new instance is made. The stable part is the creature ID: `tonumber(guid:sub(7, 12), 16)`.
 - `UnitGUID(unitID)` queries the current GUID for a unit ID.
 - `GetPlayerInfoByGUID(guid)` returns `localizedClass, classFilename, localizedRace, raceFilename, sex` for player GUIDs.
 - Type information is embedded in the upper bits of the GUID. Rough decode:
 
 ```lua
--- Upper nibble tells entity type:
---   0 = player, 3 or 4 = NPC, other codes for pet/vehicle/etc.
+-- Third hex digit of the high type tells entity type:
+--   0 = player, 1 = game object, 3 = creature (NPC), 4 = pet, 5 = vehicle
 local function GUIDKind(guid)
     local upper = tonumber(guid:sub(1, 5))
     return bit.band(upper, 0x00F)
@@ -183,7 +189,7 @@ Always key combat-log bookkeeping by GUID, never by name — names collide betwe
 Threat data is not delivered through the combat log; it comes from dedicated APIs and the `UNIT_THREAT_SITUATION_UPDATE` / `UNIT_THREAT_LIST_UPDATE` events (Ch 21).
 
 - `UnitThreatSituation(unit[, target])` → one of `nil` (no threat), `0` (lowest), `1` (higher but not tanking), `2` (insecurely tanking — can lose aggro), `3` (securely tanking).
-- `UnitDetailedThreatSituation(unit, target)` → `isTanking, status, threatPct, rawThreatPct, threatValue`.
+- `UnitDetailedThreatSituation(unit[, mob])` → `isTanking, status, threatPct, rawThreatPct, threatValue` (`isTanking` is `1` or `nil`).
 
 ### CombatTracker Pattern (Ch 14, 21)
 

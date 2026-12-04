@@ -40,6 +40,8 @@ UIObject
 |       +-- Model -> PlayerModel -> DressUpModel / TabardModel
 |       +-- Cooldown
 |       +-- MovieFrame
+|       +-- QuestPOIFrame       (new in 3.3)
+|       +-- WorldFrame          (unique; only the one Blizzard creates)
 +-- FontInstance                (Font definitions; inherited by FontString)
 ```
 
@@ -60,7 +62,7 @@ local f = CreateFrame(widgetType, [globalName], [parent], [inheritsTemplate])
 Textures/FontStrings are created on a parent frame:
 
 ```lua
-local tex = frame:CreateTexture(name, drawLayer, inheritsTemplate, subLayer)
+local tex = frame:CreateTexture(name, drawLayer, inheritsTemplate)  -- no sublayer argument in 3.3.5a
 local fs  = frame:CreateFontString(name, drawLayer, inheritsTemplate)
 ```
 
@@ -146,7 +148,8 @@ Rendering order is a **three-tier hierarchy**:
 | `FULLSCREEN` | World map, interface options. |
 | `FULLSCREEN_DIALOG` | Dropdown menus atop fullscreen UI. |
 | `TOOLTIP` | Always on top. |
-| `PARENT` | Inherit parent's strata. |
+
+These eight are the only valid values in 3.3.5a. `"PARENT"` is not one: `SetFrameStrata("PARENT")` raises `Unknown frame strata`.
 
 Set with `SetFrameStrata("HIGH")` or XML `frameStrata="HIGH"`.
 
@@ -164,7 +167,7 @@ Set with `SetFrameStrata("HIGH")` or XML `frameStrata="HIGH"`.
 
 Within a layer, font strings always render over textures.
 
-**Top-level promotion**: `SetTopLevel(true)` / `toplevel="true"` - on click, the frame is promoted to the highest level in its strata. Used for movable/resizable panels.
+**Top-level promotion**: `SetToplevel(true)` (lowercase `l`) / `toplevel="true"` - on click, the frame is promoted to the highest level in its strata. Used for movable/resizable panels.
 
 ### Visibility
 
@@ -398,7 +401,7 @@ end
 ## Common Bugs
 
 - **Creating a frame but nothing appears** - no visual component, zero size, off-screen anchor, or hidden ancestor. Check all four visibility rules.
-- **Two frames mutually anchored** (`A` anchored to `B`, `B` anchored to `A`) - layout cycle; client clears anchors.
+- **Two frames mutually anchored** (`A` anchored to `B`, `B` anchored to `A`) - `SetPoint`/`SetAllPoints` raise a Lua error (`B is dependent on this`) before the cycle forms. Anchoring a frame to itself errors too (`trying to anchor to itself`).
 - **`SetPoint` called multiple times without `ClearAllPoints`** - previous anchors remain, producing stretched or displaced frames.
 - **Using `parent="Something"` for a Texture or FontString** - textures must be declared inside a frame's `<Layers>`; the `parent` attribute does nothing on them.
 - **Setting `strata` to `BACKGROUND` and expecting mouse clicks** - background strata blocks mouse unless frame level > 1.

@@ -19,7 +19,7 @@ Generally accepted practices for addon development covering code quality, readab
 ## Key Practices
 
 ### General Programming
-- **Use meaningful variable names** — `GetBagItemCount(itemID)` not `ic(i)`
+- **Use meaningful variable names** — `local itemCount = GetItemCount(itemID)` not `local ic = GetItemCount(i)`
 - **Keep functions short and focused** — single responsibility
 - **Use local variables** wherever possible (faster lookup, avoids taint)
 - **Comment complex code** — explain why, not what

@@ -110,6 +110,6 @@ Periodically check for:
 
 - File names use kebab-case: `secure-execution.md`, `widget-button.md`
 - Chapter files are prefixed: `ch01-`, `ch02-`, etc.
-- All content comes exclusively from `chapters_text/` — no external sources
+- Content comes from `chapters_text/`. Exception: facts verified against the 3.3.5a client decompilation (wowdecomp, build 12340) or the AzerothCore server source take precedence over the book where they disagree; cite them by source file (e.g. `UnitCombatLog_C.cpp`, `ChatHandler.cpp`)
 - Keep summaries concise but preserve key code examples and API signatures
 - Prefer tables for structured data (API lists, widget methods, event parameters)

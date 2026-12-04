@@ -114,7 +114,9 @@ hooksecurefunc([table,] functionName, hookFunction)
 ```
 
 - `table` is optional; without it, hooks a *global* function.
-- `hookFunction` runs **after** the original with the same args; **returns are discarded**.
+- `hookFunction` runs **after** the original with the same args; **returns are discarded** and the caller gets the original's returns.
+- The hook runs inside `pcall`: an error in your hook is reported but cannot break the original call or its return values.
+- It works by replacing `table[functionName]` with a secure wrapper. Code that captured the original earlier (`local f = SomeFunc`) bypasses the hook. Errors with `hooksecurefunc(): X is not a function` if the name isn't a function yet.
 - Cannot alter the original's behavior - purely observational / side-effects.
 - Does **not** propagate taint from addon code into the hooked function's callers.
 
@@ -144,7 +146,8 @@ end)
 
 - Handler runs **after** any existing script, with the same args.
 - Returns are discarded.
-- No need to check if a script is already set - `HookScript` composes safely.
+- If the frame has no script for that handler yet, your function simply **becomes** the script. A later `SetScript` on that handler then replaces it, and your hook is gone.
+- Errors with `X doesn't have a "OnFoo" script` if the widget type has no such handler.
 - To capture every secure action-button click, use `hooksecurefunc("SecureActionButton_OnClick", ...)` - `HookScript` only covers the specific button instance.
 
 ### The Hook Chain
@@ -155,9 +158,7 @@ Two addons hooking the same function via manual wrapping compose as a chain:
 OtherAddon(wrap) -> YourAddon(wrap) -> Built-in original
 ```
 
-Secure hooks (`hooksecurefunc` / `HookScript`) are **not** a chain - they are an unordered set of post-hooks invoked after the original returns.
-
-**Ordering is not guaranteed.** You cannot know whether your hook runs first, middle, or last. Dependencies in the TOC can give a weak guarantee about *load* order, not *chain position* across unrelated addons.
+Secure hooks are a chain too. Each `hooksecurefunc` call wraps the current function (including earlier wrappers), so post-hooks run **in the order they were registered**: the first registered runs first, right after the original. Across addons, that order follows addon load order (which `## Dependencies` / `## OptionalDeps` control), so it is deterministic but not something to rely on between unrelated addons.
 
 ### Unhooking
 

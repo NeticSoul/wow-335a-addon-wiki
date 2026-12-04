@@ -98,6 +98,7 @@ Complete page catalog for this wiki, built from "World of Warcraft Programming" 
 | [tooltips](concepts/tooltips.md) | Tooltip construction and scanning | 24 |
 | [graphics-and-textures](concepts/graphics-and-textures.md) | Custom artwork | 9, 20 |
 | [addon-libraries](concepts/addon-libraries.md) | Libraries and Ace3 | 32 |
+| [addon-communication](concepts/addon-communication.md) | SendAddonMessage / CHAT_MSG_ADDON, client and server limits | 11, 30 |
 
 ---
 
@@ -124,7 +125,7 @@ Complete page catalog for this wiki, built from "World of Warcraft Programming" 
 
 ## Statistics
 - **Chapter summaries**: 34
-- **Concept pages**: 20
+- **Concept pages**: 21
 - **Reference pages**: 3
 - **Entity pages**: 4
-- **Total wiki pages**: 64 (including index, overview, schema, log)
+- **Total wiki pages**: 65 (including index, overview, schema, log)
